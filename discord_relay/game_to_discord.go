@@ -137,12 +137,6 @@ func relay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if wsConnections[realm] != nil {
-		log.Printf("Connection for realm '%s' already exists", realm)
-		http.Error(w, "Connection already exists", http.StatusConflict)
-		return
-	}
-
 	c, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		log.Print("upgrade err:", err)
@@ -155,8 +149,16 @@ func relay(w http.ResponseWriter, r *http.Request) {
 	}
 
 	wsConnectionsMutex.Lock()
+	oldConn := wsConnections[realm]
 	wsConnections[realm] = wsConn
 	wsConnectionsMutex.Unlock()
+
+	if oldConn != nil {
+		log.Printf("Connection for realm '%s' already exists, dropping old connection", realm)
+		if err := oldConn.conn.Close(); err != nil {
+			log.Printf("Error closing old connection for realm '%s': %v", realm, err)
+		}
+	}
 
 	go handleRead(wsConn, realm, r)
 	go handleWrite(wsConn)
