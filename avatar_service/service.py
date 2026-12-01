@@ -18,9 +18,6 @@ def outline() -> str:
 
     avatar_path = f"/avatars/{realm}/{steam_id}.png"
 
-    if os.path.isfile(avatar_path):
-        os.remove(avatar_path)
-
     outline_color = content["outlineColor"]  # "255 255 255 255"
     outline_color = outline_color.split(" ")  # ["255", "255", "255", "255"]
     outline_color = [int(c) for c in outline_color]  # [255, 255, 255, 255]
